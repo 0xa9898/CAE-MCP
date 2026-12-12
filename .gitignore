@@ -1,0 +1,6 @@
+node_modules/
+jobs/
+*.log
+.env
+.vscode/
+.DS_Store

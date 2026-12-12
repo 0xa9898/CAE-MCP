@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {session} from './client.js';
+
+test('ANSYS MCP handshake, schema and validation without a license',async ()=>{
+  delete process.env.ANSYS_TRUSTED_SCRIPTS;
+  await session('ansys231',async ({call,client})=>{
+    const names = (await client.listTools()).tools.map(t=>t.name);
+    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_info','ansys231_job','ansys231_project']);
+    assert.equal((await call('info')).customScripts,false);
+    await assert.rejects(call('job',{id:'../'}));
+    await assert.rejects(call('project',{geometry:'relative.stp'}));
+    const bar = {length:100,width:10,height:10,force:1000};
+    await assert.rejects(call('bar',{...bar,mesh:0.01}),/mesh size/);
+    await assert.rejects(call('bar',{...bar,force:0}));
+    await assert.rejects(call('bar',{...bar,poisson:0.5}));
+    await assert.rejects(call('bar',{...bar,direction:'X\n/EXIT'}));
+    assert.deepEqual((await call('info')).active,[]);
+  });
+});

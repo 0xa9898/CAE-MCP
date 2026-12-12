@@ -1,0 +1,15 @@
+import os
+import traceback
+folder = os.environ["MCP_RUN_DIR"]
+try:
+    template = GetTemplate(TemplateName=os.environ["MCP_ANALYSIS"] + " (ANSYS)")
+    system = template.CreateSystem()
+    geometry = system.GetContainer(ComponentName="Geometry")
+    geometry.SetFile(FilePath=os.path.join(folder, "geometry.stp"))
+    Save(FilePath=os.path.join(folder, "analysis.wbpj"), Overwrite=False)
+    with open(os.path.join(folder, "saved.txt"), "w") as marker:
+        marker.write("Saved")
+except:
+    with open(os.path.join(folder, "failure.txt"), "w") as log:
+        log.write(traceback.format_exc())
+    raise
