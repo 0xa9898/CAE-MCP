@@ -1,0 +1,47 @@
+# Workbench 2023 R1 batch journal. All paths are confined to the new job.
+import os, json, traceback, shutil
+folder = os.environ["MCP_RUN_DIR"]
+def jobfile(name):
+    return os.path.join(folder,name)
+
+def material(system, values):
+    ed = system.GetContainer(ComponentName="Engineering Data")
+    m = ed.CreateMaterial(Name="MCP Solid")
+    p = m.CreateProperty(Name="Density")
+    p.SetData(Variables=["Density"],Values=[[str(values["densityKgM3"])+" [kg m^-3]"]])
+    p = m.CreateProperty(Name="Elasticity",Behavior="Isotropic")
+    p.SetData(Variables=["Young's Modulus","Poisson's Ratio"],Values=[[str(values["youngMPa"])+" [MPa]"],[str(values["poisson"])]])
+    if "conductivityWmK" in values:
+        p = m.CreateProperty(Name="Thermal Conductivity",Behavior="Isotropic")
+        p.SetData(Variables=["Thermal Conductivity"],Values=[[str(values["conductivityWmK"])+" [W m^-1 C^-1]"]])
+
+try:
+    config = json.load(open(jobfile("study.json")))
+    system = GetTemplate(TemplateName=os.environ["MCP_ANALYSIS"]+" (ANSYS)").CreateSystem()
+    if "material" in config:
+        material(system, config["material"])
+    Save(FilePath=jobfile("analysis.wbpj"),Overwrite=False)
+    # Keep the linked STEP with the project so moving the whole folder is safe.
+    internal = jobfile(os.path.join("analysis_files","user_files","geometry.stp"))
+    if not os.path.isdir(os.path.dirname(internal)):
+        os.makedirs(os.path.dirname(internal))
+    shutil.copyfile(jobfile("geometry.stp"),internal)
+    system.GetContainer(ComponentName="Geometry").SetFile(FilePath=internal)
+    Save(Overwrite=True)
+    model = system.GetContainer(ComponentName="Model")
+    model.Edit(Interactive=False)
+    try:
+        source = "folder="+repr(folder)+"\n"+open(jobfile("mechanical.py")).read()
+        model.SendCommand(Language="Python",Command=source)
+    finally:
+        model.Exit()
+    Save(Overwrite=True)
+    if not os.path.exists(jobfile("done.json")):
+        raise Exception("Mechanical did not complete")
+    with open(jobfile("saved.txt"),"w") as f:
+        f.write("saved")
+except:
+    if not os.path.exists(jobfile("failure.txt")):
+        with open(jobfile("failure.txt"),"wb") as f:
+            f.write(traceback.format_exc().encode("utf-8","replace"))
+    raise

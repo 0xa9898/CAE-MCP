@@ -1,0 +1,42 @@
+{
+  "geometry": "D:/connect CAD/MountingPlate/MountingPlate.stp",
+  "setup": {
+    "type": "static",
+    "fixed": {
+      "by": "side",
+      "side": "Xmin"
+    },
+    "loads": [
+      {
+        "scope": {
+          "by": "side",
+          "side": "Zmax"
+        },
+        "forceN": [
+          0,
+          0,
+          -1000
+        ],
+        "remote": {
+          "pointMm": [
+            100,
+            50,
+            15
+          ],
+          "radiusMm": 5
+        }
+      }
+    ]
+  },
+  "mesh": {
+    "sizesMm": [
+      6,
+      4,
+      3,
+      2.5
+    ],
+    "local": [],
+    "tolerancePercent": 5
+  },
+  "contacts": []
+}

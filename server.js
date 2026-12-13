@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {z} from 'zod';
 import {serve,submit,required,localFile,tail} from './jobs.js';
+import {mechanical,mechanicalInput,geometryInput,repeatStudy,repeatInput} from './mechanical.js';
 
 const base = process.env.AWP_ROOT231 || 'C:/Program Files/ANSYS Inc/v231';
 const mapdl = path.join(process.env.ANSYS231_DIR || path.join(base,'ANSYS'),'bin','winx64','ANSYS231.exe');
@@ -51,6 +52,12 @@ function project({geometry,analysis}) {
 }
 
 const tools = [
+  ['repeat','Solve a previous completed Mechanical job again as a new project. Pass its id and optional replacement geometry, setup, mesh, material or contacts. Replace whole sections. Recheck IDs and remote force coordinates for new geometry. Poll ansys231_job.',
+    repeatInput,input=>mechanical(wb,base,repeatStudy(input))],
+  ['geometry','Inspect STEP solids in Workbench. Get face and edge IDs, bounds, centers and types in mm before choosing scopes. Poll ansys231_job.',
+    geometryInput,input=>mechanical(wb,base,input)],
+  ['mechanical','Solve an editable STEP project in Mechanical. Choose static, constrained modal or steady thermal. Specify coarsest to finest sizesMm. Select a unique planar side, a face by centerMm (including cylindrical walls), or explicit face/edge IDs. Default material comes from Workbench. Specify all bonded contacts for multiple solids. Returns project, mesh comparisons, plots and a Chinese report. Poll ansys231_job.',
+    mechanicalInput,input=>mechanical(wb,base,input)],
   ['bar','MAPDL static solid rectangular bar along X, fixed at X=0. Total force as uniform axial traction or equal transverse forces on end nodes. mm, N, MPa. Poll ansys231_job for mean signed end displacement and .rst.',
     {length:mm,width:mm,height:mm,force:z.number().min(-1e10).max(1e10).refine(n=>n!==0),
       young:z.number().min(0.001).max(1e8).default(210000),poisson:z.number().min(0).max(0.49).default(0.3),

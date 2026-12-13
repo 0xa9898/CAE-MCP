@@ -92,7 +92,7 @@ export function status(id) {
   }
   job.files = fs.readdirSync(dir).slice(0, 100);
   job.logs = {};
-  for (const name of ['console.log','solve.out','model.err','failure.txt']) {
+  for (const name of ['console.log','solve.out','model.err','progress.txt','failure.txt']) {
     const text = tail(path.join(dir, name));
     if (text) job.logs[name] = text;
   }

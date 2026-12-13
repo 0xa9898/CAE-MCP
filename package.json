@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "smoke": "node smoke.js"
+    "smoke": "node smoke.js",
+    "smoke:mechanical": "node smoke-mechanical.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
