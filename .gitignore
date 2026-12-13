@@ -4,3 +4,5 @@ jobs/
 .env
 .vscode/
 .DS_Store
+.venv-cfd/
+__pycache__/

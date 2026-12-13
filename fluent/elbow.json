@@ -1,0 +1,22 @@
+{
+  "inletCenterMm": [
+    0,
+    0,
+    0
+  ],
+  "fluid": "water-liquid",
+  "viscous": "sst",
+  "velocityMS": 1,
+  "pressurePa": 0,
+  "temperatureK": 293.15,
+  "mesh": {
+    "axialMm": 2,
+    "quarterCells": 10,
+    "layers": 8,
+    "firstLayerMm": 0.035,
+    "growth": 1.28
+  },
+  "maxIterations": 350,
+  "residual": 0.0001,
+  "massTolerancePercent": 0.1
+}

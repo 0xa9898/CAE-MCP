@@ -6,7 +6,10 @@ test('ANSYS MCP handshake, schema and validation without a license',async ()=>{
   delete process.env.ANSYS_TRUSTED_SCRIPTS;
   await session('ansys231',async ({call,client})=>{
     const names = (await client.listTools()).tools.map(t=>t.name);
-    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat']);
+    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_fluent','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat']);
+    await assert.rejects(call('fluent',{velocityMS:0}));
+    await assert.rejects(call('fluent',{geometry:'relative.stp'}));
+    await assert.rejects(call('fluent',{fluid:'water-liquid\n/exit'}));
     await assert.rejects(call('repeat',{id:'../'}));
     await assert.rejects(call('geometry',{geometry:'relative.step'}));
     await assert.rejects(call('mechanical',{geometry:'relative.step',setup:{type:'static'},mesh:{sizesMm:[4]}}));

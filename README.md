@@ -1,6 +1,61 @@
 # CAE-MCP · ANSYS 2023 R1
 
-从 MCP 客户端启动独立的 MAPDL 或 Workbench 批处理任务，保留输入文件、日志与结果。不会接管已打开的窗口。
+从 MCP 客户端启动独立的 MAPDL、Mechanical、Fluent 或 Workbench 批处理任务，保留输入文件、日志与结果。不会接管已打开的窗口。
+
+## Fluent 圆管内流自动化
+
+通过 `ansys231_fluent` 在 ANSYS 2023 R1 中计算三维稳态单相内流。工具从 NX 空心管件中提取流体体积，自动封口、划分带近壁层的六面体网格、设置边界和材料、运行 Fluent，最后保存算例、结果、中文 HTML 报告与可编辑的 Workbench 项目。每次运行使用独立任务目录。
+
+**适用几何**　一个等内径圆管壁实体，两端为平面圆环，内缘均为完整圆边。支持直管或带直段的单个平面圆弧弯头。中心线由截面圆和切向恢复，在扫掠前核对壁面面积与封闭流体体积。暂不支持分叉、变径、拆分圆边、多个弯头、外流场或 VOF 滴水。不要将已封闭的流体实体作为管壁输入。
+
+### 安装与试算
+
+先按下方「安装与调用」配置 Node.js 和 ANSYS。另需 Fluent、Workbench 及相应许可证。输入 STEP 时无需 NX。生成示例或导入 PRT 时需要 NX 10、STEP 转换器和 `UGII_BASE_DIR`。新建会话或重连服务加载工具列表。
+
+在仓库根目录运行以下 PowerShell 命令。下面的依赖版本已在 Windows x64、Python 3.15 上验证。也可以将 `CAE_CFD_PYTHON` 指向已安装相同依赖的 python.exe 绝对路径。
+
+~~~powershell
+python -m venv .venv-cfd
+.\.venv-cfd\Scripts\python.exe -m pip install --only-binary=:all: -r fluent\requirements.txt
+npm test
+.\.venv-cfd\Scripts\python.exe fluent\test_flow.py
+npm run smoke:fluent
+~~~
+
+Node 和 Python 测试不占用求解许可证。最后一条命令通过 MCP 生成 NX 示例、执行水流分析并检查工程关联。传入该示例的 PRT 或 STEP 绝对路径可复算更细网格，例如 `npm run smoke:fluent -- "D:/models/elbow.prt"`。此测试的尺寸断言仅适用于示例管件。其他管件请通过 MCP 提交。
+
+### 参数与单位
+
+调用 `ansys231_fluent` 并传入空对象 `{}` 可在 NX 中生成内径 20 mm、外径 24 mm、弯曲半径 40 mm 的 90° 弯管，入口和出口直段分别为 100、200 mm。默认工况为 1 m/s 液态水，温度 293.15 K，出口表压 0 Pa，采用 SST k-ω 湍流模型。使用 [elbow.json](fluent/elbow.json) 运行细网格，或按下例指定自己的几何。
+
+~~~json
+{
+  "geometry": "D:/models/elbow.step",
+  "inletCenterMm": [0,0,0],
+  "fluid": "water-liquid",
+  "viscous": "sst",
+  "velocityMS": 1,
+  "pressurePa": 0,
+  "temperatureK": 293.15,
+  "mesh": {"axialMm":3,"quarterCells":8,"layers":6,"firstLayerMm":0.06,"growth":1.3},
+  "maxIterations": 350,
+  "residual": 0.0001,
+  "massTolerancePercent": 0.1
+}
+~~~
+
+- `geometry` 支持本机绝对路径的毫米制 NX 单零件 .prt 或 .step、.stp。只对副本操作。入口端面中心与 `inletCenterMm` 的距离不超过 0.01 mm。另一端为出口。输出网格长度单位为 m。
+- `fluid` 可以是 water-liquid 或 air，使用 Fluent 材料库中的恒定物性。`viscous` 可选 sst 或 laminar。速度入口垂直于管口，出口指定表压。温度为入口和出口回流温度，管壁无滑移且绝热，忽略重力。SST 入口与出口回流湍流强度取 5%，湍流黏度比取 10。选工况时自行核对单相、不可压缩及恒物性假设。
+- `mesh` 整段可省略。若指定，依次给出轴向目标间距、四分之一圆周单元数（4 至 32 的偶数）、近壁层数、首层厚度和增长率。近壁层总厚度须小于内半径的 38%。单次最多 50 万个单元。
+- 通过 `ansys231_job` 轮询提交返回的 `id`。查看 `logs["progress.txt"]` 和结果中的 `converged`。任务完成后仍可能未收敛。所有方程残差必须达到阈值，能量阈值不高于 1e-6，质量不平衡百分比为进出口有符号质量流量之和的绝对值除以入口流量再乘 100。还会检查网格体积和入口质量流量。
+- `pressureDropPa` 是入口和出口面积平均静表压之差，包含两段直管及弯头。流线图由 Fluent 三维节点速度插值积分后投影生成。遇回流或出界时截断。计算前请核对几何、网格和物理假设，计算后检查残差、质量守恒、近壁 y⁺ 和网格敏感性。
+
+### 文件和复核
+
+- `pipe.step`、`fluid.step`、`pipe.msh` 分别为原管壁、提取的流体域和网格。自动建模另存 `elbow.prt`。
+- Fluent 可通过 Read → Case & Data 打开 `flow.cas.h5` 及同名 `flow.dat.h5`。Workbench 项目 `fluent.wbpj` 的 Setup 引用算例，Solution 将已有结果关联为初始数据。项目会重开核对引用。请保留整个 `fluent_files` 文件夹。更改 CAD 后重新提交生成新项目。
+- `report.html` 同目录保留四张 PNG、`results.json`、`settings.json`、`residuals.csv` 及 `field.csv`。后两者为残差历史和 Fluent 节点场。任务目录还包含 Fluent 的 .trn 日志和实际运行的 `run.jou`。
+- 本机示例实测默认网格 50,752 单元，静压差约 350.28 Pa。细网格 120,120 单元，静压差约 347.25 Pa。压差相对细网格变化约 0.87%。两档结果用于复现与数值敏感性比较，不能替代实验验证。
 
 ## 可编辑的 Mechanical 求解项目
 
@@ -52,7 +107,7 @@
 - NX 修改尺寸导出新的 STEP 后，可以调用 `ansys231_repeat` 更换几何。几何变化时，含面或边编号的参数段须重填，含远程力的 `setup` 须重填并核对作用点。侧面和面心会在新几何上重新匹配。不要假设旧编号在新几何中仍有效。
 - `mesh.sizesMm` 允许 1 至 4 个严格递减的尺寸，局部尺寸在各档保持不变。每档网格生成后检查单元数量，超过 50 万停止求解。项目树保留最后一档，前面各档数值存入 JSON。静力总反力与外力的残差超过总载荷幅值之和的 0.5% 时任务失败。
 - `mesh.tolerancePercent` 默认 5。最后两档单元数必须增加，且所有比较量的变化率都在容差内，才会返回 `lastPairWithinTolerance=true`。单档返回 null。该检查反映网格敏感性，不能证明局部应力、接触或振型已经收敛。按频率次序比较模态，未做振型跟踪。材料、约束、载荷作用区和网格质量需另行复核。
-- 当前求解接口覆盖线性静力、约束模态、定温稳态热。瞬态、谐响应、随机振动、屈曲、疲劳、耦合、非线性接触和 CFD 尚未接入。
+- 当前 Mechanical 接口覆盖线性静力、约束模态、定温稳态热。瞬态、谐响应、随机振动、屈曲、疲劳、耦合和非线性接触尚未接入。稳态圆管内流请使用上方 Fluent 接口。
 
 ### 实机回归
 

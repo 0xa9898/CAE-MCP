@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {z} from 'zod';
 import {serve,submit,required,localFile,tail} from './jobs.js';
 import {mechanical,mechanicalInput,geometryInput,repeatStudy,repeatInput} from './mechanical.js';
+import {fluentTools} from './fluent.js';
 
 const base = process.env.AWP_ROOT231 || 'C:/Program Files/ANSYS Inc/v231';
 const mapdl = path.join(process.env.ANSYS231_DIR || path.join(base,'ANSYS'),'bin','winx64','ANSYS231.exe');
@@ -51,7 +52,9 @@ function project({geometry,analysis}) {
   });
 }
 
+const cfd = fluentTools(base,wb);
 const tools = [
+  cfd.tool,
   ['repeat','Solve a previous completed Mechanical job again as a new project. Pass its id and optional replacement geometry, setup, mesh, material or contacts. Replace whole sections. Recheck IDs and remote force coordinates for new geometry. Poll ansys231_job.',
     repeatInput,input=>mechanical(wb,base,repeatStudy(input))],
   ['geometry','Inspect STEP solids in Workbench. Get face and edge IDs, bounds, centers and types in mm before choosing scopes. Poll ansys231_job.',
@@ -79,4 +82,4 @@ if (process.env.ANSYS_TRUSTED_SCRIPTS) {
     }]);
 }
 await serve('ansys231',()=>({mapdl,mapdlInstalled:fs.existsSync(mapdl),wb,wbInstalled:fs.existsSync(wb),
-  customScripts:!!process.env.ANSYS_TRUSTED_SCRIPTS}),tools);
+  ...cfd.info,customScripts:!!process.env.ANSYS_TRUSTED_SCRIPTS}),tools);
