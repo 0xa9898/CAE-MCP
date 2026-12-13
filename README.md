@@ -2,6 +2,44 @@
 
 从 MCP 客户端启动独立的 MAPDL、Mechanical、Fluent 或 Workbench 批处理任务，保留输入文件、日志与结果。不会接管已打开的窗口。
 
+## 三维 VOF · PP 弯槽周期滴水
+
+`ansys231_vof_tank` 接受本地 NX 10 毫米制单实体 PRT 或 STEP。支持与示例相同的等宽、等厚、水平开口槽型。外底 Z=0，封闭端沿 −Y 直行后经 90° 圆弧转向 +X，末端齐底敞开。程序核对 14 个面、四个圆柱面、槽底面积和实体体积，再沿中心线生成贴体六面体网格。其他拓扑、倒角、旋转姿态、排水孔和喷嘴成滴尚未支持。只在本地任务目录处理输入副本。
+
+依赖与下文 VOF、圆管模块相同。PRT 输入另需 NX 10 与 STEP AP214 转换器。重新连接 MCP 后传入以下参数，使用 `ansys231_job` 查询状态。
+
+```json
+{
+  "geometry": "D:/models/trough.prt",
+  "diameterMm": 3,
+  "frequencyHz": 5,
+  "heightMm": 50,
+  "offsetMm": 3.5,
+  "contactAngleDeg": 100,
+  "initialDepthMm": 0,
+  "cellMm": 0.5,
+  "dropCount": 2,
+  "tailMs": 24
+}
+```
+
+- 以封闭端内壁为沿程零点，中心线落点由 `offsetMm` 指定。最低点距内底 `heightMm`，按自由落体换算到离底 3 mm 后，按指定周期在空气中置入球形液滴。速度初始化范围比球半径多半个当地网格。忽略入场前空气阻力。可调静态接触角，未模拟固体变形、热传导、动态接触角或表面老化。
+- `timeStepUs` 和 `relaxStepUs` 默认分别为 200、500 μs，控制每滴前 20 ms 和余下时段的步长上限。相应采样间隔 `sampleMs` 和 `intervalMs` 为 2、10 ms。每步最多 `iterations` 次内迭代，默认 35。总时长为首末滴入场时间差加 `tailMs`。时间零点为第一滴入场，见 history.csv 中的 timeMs 和 fromReleaseMs。每次补滴前后分别保留一帧。
+- `prepareOnly:true` 只输出 tank.step、tank.msh、grid.npz、settings.json、run.jou 和 plan.json，便于先检查步骤数、磁盘和耗时。在空目录中复制 tank.msh 和 run.jou 后用 Fluent 2023 R1 的 3ddp 双精度模式运行。需要全自动出报告时使用 `prepareOnly:false` 重新提交。最多 40 万单元、5000 帧、1.8 亿条场记录及 20 万步。长任务保持 MCP 服务运行。
+- 结果含中文 report.html、三视图 tank.mp4、展开云图、history.csv、residuals.csv、results.json。程序用独立 Fluent 会话逐单元核对终态，并在 Workbench 重新打开 fluent.wbpj。移动时保留 fluent_files。CFD 复算请使用同名的 flow.cas.h5 与 flow.dat.h5。
+- `firstEndMs` 和 `firstSideMs` 分别记录畅通端外及其余外壁以外存量达到理论单滴体积 1% 的首个采样时刻。null 只表示采样期间未达阈值。区域库存可能回流，不等于累计排水量。若 `reachedCollectorBoundary` 或 `reachedAirBoundary` 为真，需要扩大计算域。监测全部步末残差、采样时质量漂移和单滴置入偏差，上限分别为 0.001、1% 和 5%。验证工程结论前还要做网格、时间步、接触角和边界敏感性检查。
+
+示例为内宽 7 mm、槽深 1.5 mm 的弯槽，以下脚本包含该尺寸专用的断言。空槽前两滴和预置齐平水位是独立初值问题。预置水位结果不能用于计算真实蓄满时刻。
+
+```powershell
+.\.venv-cfd\Scripts\python.exe fluent\test_tank.py
+npm run smoke:tank -- "D:/models/trough.prt" empty
+npm run smoke:tank -- "D:/models/trough.prt" brim
+npm run smoke:tank -- "D:/models/trough.prt" plan
+```
+
+plan 准备 65 滴的 13 s 长算例，共 29900 步、780 帧，场文件约 5 GB。将 plan 替换成 long 会实际启动长算例，可能占用数小时。首次运行建议先用短算例确认边界是否足够。
+
 ## Fluent 瞬态水滴撞板
 
 `ansys231_vof` 计算一颗水滴在静止空气中从静止下落、垂直撞击水平板和铺展的过程。只需 Fluent 2023 R1 和 Workbench，不依赖 NX。按下文配置 Node.js 和 CFD Python 环境。还需要带 libx264 的 FFmpeg（将 ffmpeg.exe 加入 PATH 或将 `CAE_FFMPEG` 设为其完整路径）和微软雅黑、黑体或宋体。

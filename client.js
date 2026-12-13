@@ -18,7 +18,8 @@ export async function session(prefix, run) {
     async function execute(name, args) {
       const {id,dir} = await call(name, args);
       console.log(name, dir);
-      for (let i = 0; i < (name==='vof' ? 4200 : 300); i++) {
+      const seconds = name==='vof_tank' ? 820000 : name==='vof' ? 4200 : 300;
+      for (let i = 0; i < seconds; i++) {
         await sleep(1000);
         const job = await call('job',{id});
         if (job.state === 'running') continue;

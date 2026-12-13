@@ -6,7 +6,10 @@ test('ANSYS MCP handshake, schema and validation without a license',async ()=>{
   delete process.env.ANSYS_TRUSTED_SCRIPTS;
   await session('ansys231',async ({call,client})=>{
     const names = (await client.listTools()).tools.map(t=>t.name);
-    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_fluent','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat','ansys231_vof']);
+    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_fluent','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat','ansys231_vof','ansys231_vof_tank']);
+    await assert.rejects(call('vof_tank',{geometry:'relative.prt'}));
+    await assert.rejects(call('vof_tank',{geometry:'relative.prt',frequencyHz:0}));
+    await assert.rejects(call('vof_tank',{geometry:'relative.prt',initialDepthMm:-1}));
     await assert.rejects(call('vof',{contactAngleDeg:180}));
     await assert.rejects(call('vof',{diameterMm:'3\n/exit'}));
     await assert.rejects(call('vof',{durationMs:1,timeStepUs:75}),/whole time steps/);

@@ -3,6 +3,7 @@ import path from 'node:path';
 import {z} from 'zod';
 import {localFile,required,submit} from './jobs.js';
 import {vofTool} from './vof.js';
+import {tankTool} from './tank.js';
 
 const positive=z.number().positive();
 const input={
@@ -59,6 +60,6 @@ export function fluentTools(base,workbench) {
       return {...results,files};
     });
   }
-  return {info,vof:vofTool(python,fluent,workbench),
+  return {info,vof:vofTool(python,fluent,workbench),tank:tankTool(python,fluent,workbench,nx,nxBase),
     tool:['fluent','Solve steady 3D single-phase water or air flow through a constant-bore round pipe with two straight ends and up to one planar circular bend. Supply a hollow NX STEP/PRT with annular ends and inlet center in mm, or omit geometry for the NX elbow. Velocity inlet, pressure outlet, adiabatic no-slip wall, graded hex layers, SST or laminar. Check converged and massImbalancePercent. Poll ansys231_job for editable Fluent and Workbench files, plots and Chinese report.',input,run]};
 }

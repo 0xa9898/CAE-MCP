@@ -56,6 +56,7 @@ const cfd = fluentTools(base,wb);
 const tools = [
   cfd.tool,
   cfd.vof,
+  cfd.tank,
   ['repeat','Solve a previous completed Mechanical job again as a new project. Pass its id and optional replacement geometry, setup, mesh, material or contacts. Replace whole sections. Recheck IDs and remote force coordinates for new geometry. Poll ansys231_job.',
     repeatInput,input=>mechanical(wb,base,repeatStudy(input))],
   ['geometry','Inspect STEP solids in Workbench. Get face and edge IDs, bounds, centers and types in mm before choosing scopes. Poll ansys231_job.',

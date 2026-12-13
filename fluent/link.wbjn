@@ -5,11 +5,13 @@ project = os.path.join(folder, "fluent.wbpj")
 try:
     system = GetTemplate(TemplateName="FLUENT").CreateSystem()
     system.DisplayText = "Drop impact - VOF" if os.path.isfile(os.path.join(folder,"drop.msh")) else "Pipe flow - Fluent"
+    if os.path.isfile(os.path.join(folder,"tank.msh")):
+        system.DisplayText = "Open trough - transient VOF"
     Save(FilePath=project, Overwrite=False)
     files = os.path.join(folder,"fluent_files","user_files")
     if not os.path.isdir(files):
         os.makedirs(files)
-    for filename in ("flow.cas.h5","flow.dat.h5","fluid.step","pipe.msh","settings.json","pipe.step","drop.msh","run.jou"):
+    for filename in ("flow.cas.h5","flow.dat.h5","fluid.step","pipe.msh","settings.json","pipe.step","drop.msh","run.jou","tank.step","tank.msh"):
         if os.path.isfile(os.path.join(folder,filename)):
             shutil.copyfile(os.path.join(folder,filename),os.path.join(files,filename))
     system.GetContainer(ComponentName="Setup").Import(FilePath=os.path.join(files,"flow.cas.h5"),FileType="Case")
