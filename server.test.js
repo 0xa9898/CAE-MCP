@@ -6,7 +6,12 @@ test('ANSYS MCP handshake, schema and validation without a license',async ()=>{
   delete process.env.ANSYS_TRUSTED_SCRIPTS;
   await session('ansys231',async ({call,client})=>{
     const names = (await client.listTools()).tools.map(t=>t.name);
-    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_fluent','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat']);
+    assert.deepEqual(names.sort(), ['ansys231_bar','ansys231_fluent','ansys231_geometry','ansys231_info','ansys231_job','ansys231_mechanical','ansys231_project','ansys231_repeat','ansys231_vof']);
+    await assert.rejects(call('vof',{contactAngleDeg:180}));
+    await assert.rejects(call('vof',{diameterMm:'3\n/exit'}));
+    await assert.rejects(call('vof',{durationMs:1,timeStepUs:75}),/whole time steps/);
+    await assert.rejects(call('vof',{cellMm:.5}),/12 cells/);
+    await assert.rejects(call('vof',{frameEvery:1}),/601 frames/);
     await assert.rejects(call('fluent',{velocityMS:0}));
     await assert.rejects(call('fluent',{geometry:'relative.stp'}));
     await assert.rejects(call('fluent',{fluid:'water-liquid\n/exit'}));

@@ -11,7 +11,8 @@
     "test": "node --test",
     "smoke": "node smoke.js",
     "smoke:mechanical": "node smoke-mechanical.js",
-    "smoke:fluent": "node smoke-fluent.js"
+    "smoke:fluent": "node smoke-fluent.js",
+    "smoke:vof": "node smoke-vof.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

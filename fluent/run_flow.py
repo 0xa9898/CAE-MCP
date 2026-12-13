@@ -143,6 +143,12 @@ def main(fluent,wb,nx):
     from flow_report import report
     report(cfg,result,rows,grid)
     progress("Saving and reopening Workbench project")
+    link_project(wb)
+    Path("results.json").write_text(json.dumps(result,indent=2,allow_nan=False))
+    progress("Finished. Check converged before using results.")
+
+
+def link_project(wb):
     run_program([wb,"-B","-R",str(Path("link.wbjn").resolve())],300)
     refs = Path("linked.txt").read_text().splitlines()
     if len(refs)<3 or any("FileReference" not in ref for ref in refs[1:3]):
@@ -151,8 +157,6 @@ def main(fluent,wb,nx):
         copy = Path("fluent_files","user_files",file)
         if copy.stat().st_size!=Path(file).stat().st_size or not copy.stat().st_size:
             raise ValueError("Incomplete Workbench input: "+file)
-    Path("results.json").write_text(json.dumps(result,indent=2,allow_nan=False))
-    progress("Finished. Check converged before using results.")
 
 
 if __name__=="__main__":
